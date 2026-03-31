@@ -2,20 +2,29 @@
 
 ## Purpose
 
-This runbook explains how engineers can set up the environment, execute the referral pipeline, and collect outputs from either a local Python environment or Docker.
+This runbook explains how to run the referral pipeline and validate generated outputs in local Python or Docker.
 
 ## Prerequisites
 
 - Python 3.11+
 - `pip`
-- Docker Desktop or Docker Engine if you want to run the containerized version
+- Docker Desktop or Docker Engine (optional, for containerized execution)
 
 ## Local execution
 
-1. From the project root, create and activate a virtual environment.
-2. Install dependencies with `pip install -r requirements.txt`.
-3. Confirm the input files are present under `dataset/`.
-4. Run `python your_script.py`.
+1. Open terminal in project root.
+2. Create and activate virtual environment.
+3. Install dependencies.
+4. Run pipeline with `python your_script.py`.
+
+Example:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python your_script.py
+```
 
 Generated files:
 
@@ -23,19 +32,15 @@ Generated files:
 - `docs/profiling_report.csv`
 - `docs/data_dictionary.xlsx`
 
-## Profiling only
-
-Run `python profile_data.py` when you only need the source-table profiling output.
-
 ## Docker execution
 
-Build:
+Build image:
 
 ```bash
 docker build -t referral-pipeline .
 ```
 
-Run with host-mounted output folders:
+Run with host-mounted folders:
 
 ```bash
 docker run --rm -v "${PWD}/output:/app/output" -v "${PWD}/docs:/app/docs" referral-pipeline
@@ -49,13 +54,13 @@ docker run --rm -v "${PWD}\\output:/app/output" -v "${PWD}\\docs:/app/docs" refe
 
 ## Operational notes
 
-- The container writes report files to `/app/output` and documentation files to `/app/docs`.
-- The host mounts in the example commands ensure those files remain available after the container exits.
-- The code is written with Pandas for the actual transformation. `pyspark` is installed in the image to satisfy the dependency requirement and allow future extension if the dataset grows.
-- No network access or secret configuration is needed for the current implementation.
+- Container writes report to `/app/output` and docs to `/app/docs`.
+- Host volume mounts ensure files are available outside container after run.
+- Profiling output is column-level (one row per source column), not referral-level.
+- No network credentials are required for the current local-file workflow.
 
-## If cloud storage is added later
+## If cloud upload is added later
 
-- Use environment variables, mounted cloud credential files, or your platform secret manager.
-- Keep credentials out of the repository and out of the Python source code.
-- Document the exact expected variables in this runbook before enabling any upload step.
+- Use environment variables or secret manager.
+- Never hardcode credentials in source code.
+- Document required variables and access policy before enabling upload.
